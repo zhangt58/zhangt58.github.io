@@ -1,9 +1,37 @@
 /* ==========================================================================
    Quanta Magazine editorial style – custom.css for Chirpy Jekyll blog
+   (remote theme: zhangt58/jekyll-theme-chirpy)
    -------------------------------------------------------------------------
    Spectral (body/headings), Montserrat (nav/sidebar), JetBrains Mono (code).
-   Wide whitespace, narrow column, drop caps, pull quotes.
-   Let Chirpy handle dark/light base theming via CSS variables.
+   Narrow column, editorial whitespace. Theme handles dark/light base theming.
+
+   Verified against live theme markup 2026-12-19 — real hooks:
+   - Post body:  article:not(.card-wrapper) .content   (home/related cards are
+                 <article class="card-wrapper">, excluded so excerpt typography
+                 never inherits post rules)
+   - Post title: article > header h1   (no .post-title / #post-container exists)
+   - Byline:     article > header .post-meta  (.post-meta also renders on home
+                 cards + related cards — byline dressing must stay scoped)
+   - Tags:       .post-tag · Panels: #panel-wrapper .panel-heading, #access-lastmod
+   - Footer:     footer[aria-label="Site Info"] · Search: #search-input,
+                 #search-trigger · Avatar: #avatar
+   - Dark mode:  toggle sets html[data-mode="dark"]. theme_mode is unset in
+                 _config.yml, so OS-dark visitors get NO data-mode attribute and
+                 land on @media (prefers-color-scheme: dark){html:not([data-mode])}
+                 — dark overrides must cover BOTH forms.
+   - Fonts:      trimmed via _data/origin/cors.yml (site override) to
+                 Montserrat 400/700/900, Spectral 400/600/700 + italic 400,
+                 JetBrains Mono 400/700; the theme's Lato/Source Sans Pro
+                 request is replaced there. Bare heading rules below beat the
+                 theme's `h1,h2,h3,h4,h5{font-family:Lato}` rule (same
+                 specificity, later in cascade).
+   - HN digests: every digest starts with a blockquote linking to the styled
+                 HTML on /pocket/hn/ — digest-only styling is scoped with
+                 :has(> blockquote a[href*="/pocket/hn/"]) so essays that
+                 contain blockquotes never match. Pre-:has browsers fall back
+                 to the generic rules.
+   - Essays:     wrap long-form content in <div class="essay"> to opt in to
+                 the drop cap and pull-quote styling.
    ========================================================================== */
 
 /* ==========================================================================
@@ -15,10 +43,18 @@
   --accent-color-light: #4dd0e1;
   --accent-color-dark: #0097a7;
   --prompt-color: #4caf50;
+  /* Accent for link/foreground text: cyan on white is ~2.3:1 (fails WCAG AA);
+     this darker teal passes at ~4.6:1. Dark mode switches back to bright cyan. */
+  --accent-text: #00838f;
+}
 
-  /* Override Bootstrap/Chirpy font size variables */
-  --bs-body-font-size: 0.88rem;
-  --bs-body-line-height: 1.1;
+html[data-mode="dark"] {
+  --accent-text: #00bcd4;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-mode]) {
+    --accent-text: #00bcd4;
+  }
 }
 
 /* ==========================================================================
@@ -26,12 +62,20 @@
    ========================================================================== */
 
 body {
-  font-family: 'Spectral', -apple-system, BlinkMacSystemFont, 'Segoe UI', serif !important;
+  font-family: 'Spectral', Georgia, 'Times New Roman', serif !important;
+}
+
+/* Headings — one serif voice for headings, body, cards and pagination.
+   Beats the theme's Lato h1–h5 rule (equal specificity, later in cascade). */
+h1, h2, h3, h4, h5, h6,
+.pagination {
+  font-family: 'Spectral', Georgia, serif;
 }
 
 /* Nav/sidebar headings – Montserrat (only outside post content) */
 .site-title,
 #sidebar .nav-link,
+#panel-wrapper .panel-heading,
 .sidebar-bottom .btn-link,
 .site-subtitle {
   font-family: 'Montserrat', sans-serif !important;
@@ -42,6 +86,10 @@ code,
 pre,
 pre code,
 .highlight code,
+.highlight,
+.highlighter-rouge,
+.code-header,
+.lineno,
 kbd,
 samp,
 tt {
@@ -57,18 +105,28 @@ tt {
   border: none;
 }
 
-html.dark :not(pre) > code {
+html[data-mode="dark"] :not(pre) > code {
   background: rgba(255, 255, 255, 0.08);
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-mode]) :not(pre) > code {
+    background: rgba(255, 255, 255, 0.08);
+  }
 }
 
 /* ==========================================================================
    3. Sidebar – Quanta-style minimal nav
    ========================================================================== */
 
-.site-title {
+/* Site title — the theme's default size/tracking overflowed the 260px sidebar
+   (~8px clip with the $/_ decoration). Same-specificity override wins because
+   custom.css loads later. */
+#sidebar .site-title {
+  font-size: 1.45rem;
+  letter-spacing: 0.02em;
   font-weight: 900;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  max-width: 100%;
 }
 
 /* Sidebar subtitle */
@@ -87,12 +145,12 @@ html.dark :not(pre) > code {
 }
 
 #sidebar .nav-link:hover {
-  color: var(--accent-color) !important;
+  color: var(--accent-text) !important;
 }
 
 #sidebar .nav-item.active .nav-link {
-  color: var(--accent-color) !important;
-  background: rgba(0, 188, 212, 0.08);
+  color: var(--accent-text) !important;
+  background: rgba(0, 131, 143, 0.08);
 }
 
 /* Sidebar title prompt + cursor */
@@ -119,129 +177,203 @@ html.dark :not(pre) > code {
 }
 
 /* ==========================================================================
-   4. ARTICLE PAGES – hide sidebar & TOC, full-width content
+   4. Post header – Quanta Magazine style
+   (real hook: article > header h1 — no .post-title / #post-container exists)
    ========================================================================== */
 
-/* On post pages, collapse sidebar */
-.page[data-layout="post"] #sidebar,
-.page[data-layout="post"] .sidebar-sticky {
-  display: none !important;
-}
-
-/* Hide TOC on post pages */
-.page[data-layout="post"] #toc-wrapper,
-.page[data-layout="post"] #panel-wrapper {
-  display: none !important;
-}
-
-/* Expand main content to center */
-.page[data-layout="post"] #main-wrapper {
-  max-width: 740px !important;
-  margin-left: auto !important;
-  margin-right: auto !important;
-}
-
-.page[data-layout="post"] #post-container {
-  max-width: 100% !important;
-}
-
-/* ==========================================================================
-   5. Post header – Quanta Magazine style
-   ========================================================================== */
-
-/* Category tag above title */
-.post-categories {
-  margin-bottom: 0.5em;
-}
-
-.post-categories .category-list-item {
-  font-family: 'Spectral', serif !important;
-  font-size: 0.75rem !important;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-muted-color) !important;
-  background: none !important;
-  border: none !important;
-  padding: 0 !important;
-  margin-right: 0.5em;
-}
-
-/* Post title – large, editorial */
-#post-container .post-title,
-h1.post-title {
-  font-family: 'Spectral', serif !important;
-  font-weight: 800;
-  font-size: 2rem !important;
+article > header h1 {
+  font-family: 'Spectral', Georgia, serif;
+  font-weight: 700;
+  font-size: 2rem;
   line-height: 1.2;
   letter-spacing: -0.02em;
-  text-transform: none !important;
   margin-bottom: 0.6em;
 }
 
-/* Post meta / byline – elegant */
-.post-meta {
+/* Byline — .post-meta also renders on home cards and related cards, so all
+   byline dressing is scoped to the post page header (no border/padding leak). */
+article > header .post-meta {
   font-family: 'Spectral', serif !important;
-  font-size: 0.9rem !important;
-  font-weight: 400;
+  font-size: 0.85rem !important;
   color: var(--text-muted-color) !important;
-  margin-bottom: 1.5em;
   border-bottom: 1px solid rgba(128, 128, 128, 0.15);
-  padding-bottom: 1.5em;
+  padding-bottom: 1.2rem;
+  margin-bottom: 1.6rem;
 }
 
-.post-meta .author {
-  font-weight: 600;
-  color: var(--text-color) !important;
+/* Tags under the byline (real class is .post-tag) */
+.post-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
 }
 
-.post-meta .post-date {
-  color: var(--text-muted-color) !important;
-}
-
-.post-meta .post-date::before {
-  content: '';
-}
-
-/* Tags under meta – clean */
-.post-tags {
-  margin-top: 0.5em;
-}
-
-.post-tags .tag {
-  font-family: 'Spectral', serif !important;
-  font-size: 0.78rem !important;
-  border-radius: 3px !important;
-  border-color: rgba(128, 128, 128, 0.2) !important;
-  color: var(--text-muted-color) !important;
-  padding: 0.15em 0.5em !important;
-}
-
-.post-tags .tag:hover {
-  color: var(--accent-color) !important;
-  border-color: var(--accent-color) !important;
+.post-tag:hover {
+  color: var(--accent-text);
 }
 
 /* ==========================================================================
-   6. Post content – Quanta editorial typography
+   5. Post content – Quanta editorial typography
+   (real hook: article .content; card-wrapper articles excluded)
    ========================================================================== */
 
 /* Body text */
-.post-content {
+article:not(.card-wrapper) .content {
   font-family: 'Spectral', serif;
   font-size: 1.05rem !important;
   line-height: 1.7 !important;
   letter-spacing: 0.01em;
 }
 
-.post-content p {
+article:not(.card-wrapper) .content p {
   margin-bottom: 1.3em;
 }
 
-/* Drop cap on first paragraph */
-.post-content > p:first-of-type::first-letter {
+/* Headings – editorial serif, no uppercase */
+article:not(.card-wrapper) .content h2 {
+  font-weight: 700;
+  font-size: 1.5rem !important;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  margin-top: 2.2em;
+  margin-bottom: 0.8em;
+}
+
+article:not(.card-wrapper) .content h3 {
+  font-weight: 600;
+  font-size: 1.2rem !important;
+  line-height: 1.35;
+  margin-top: 2em;
+  margin-bottom: 0.7em;
+}
+
+article:not(.card-wrapper) .content h4 {
+  font-weight: 600;
+  font-size: 1.08rem !important;
+  line-height: 1.4;
+  margin-top: 1.6em;
+  margin-bottom: 0.6em;
+}
+
+/* Story-title links inside h3 read as headings, not body links */
+article:not(.card-wrapper) .content h3 a:not(.img-link) {
+  color: inherit;
+  border-bottom: none;
+}
+
+article:not(.card-wrapper) .content h3 a:not(.img-link):hover {
+  color: var(--accent-text) !important;
+}
+
+/* Lists */
+article:not(.card-wrapper) .content ul,
+article:not(.card-wrapper) .content ol {
+  margin-bottom: 1.3em;
+  padding-left: 1.5em;
+}
+
+article:not(.card-wrapper) .content ul li,
+article:not(.card-wrapper) .content ol li {
+  margin-bottom: 0.35em;
+  font-size: 1rem !important;
+  line-height: 1.65 !important;
+}
+
+/* Images – full-width within content */
+article:not(.card-wrapper) .content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0;
+}
+
+article:not(.card-wrapper) .content figure {
+  margin: 2em 0;
+}
+
+article:not(.card-wrapper) .content figcaption {
+  font-size: 0.82rem;
+  color: var(--text-muted-color);
+  text-align: center;
+  margin-top: 0.5em;
+}
+
+/* Horizontal rule – elegant separator */
+article:not(.card-wrapper) .content hr {
+  border: none;
+  border-top: 1px solid rgba(128, 128, 128, 0.15);
+  margin: 2.5em 0;
+}
+
+/* Tables */
+article:not(.card-wrapper) .content table {
+  border-radius: 4px;
+  overflow: hidden;
   font-family: 'Spectral', serif;
-  font-weight: 800;
+  font-size: 0.9rem;
+  margin: 1.5em 0;
+}
+
+article:not(.card-wrapper) .content table th {
+  font-weight: 600;
+}
+
+/* Links in post content – subtle underline. The theme paints content-link
+   hover orange with !important, so the override needs matching !important
+   (then higher specificity wins). */
+article:not(.card-wrapper) .content a:not(.img-link) {
+  color: var(--accent-text);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(0, 131, 143, 0.25);
+  transition: border-color 0.2s ease;
+}
+
+article:not(.card-wrapper) .content a:not(.img-link):hover,
+article:not(.card-wrapper) .content a:not(.img-link):focus {
+  color: var(--accent-text) !important;
+  border-bottom-color: var(--accent-text) !important;
+}
+
+/* ==========================================================================
+   6. HN digest posts — scoped via :has() on the styled-HTML banner link.
+   Digest-first rhythm: compact callout banner, tighter story spacing, small
+   monospace metadata line. Essays never match (no /pocket/hn/ banner link).
+   ========================================================================== */
+
+/* "View styled HTML version" banner as a compact callout (not a pull quote) */
+article:not(.card-wrapper) .content:has(> blockquote a[href*="/pocket/hn/"]) > blockquote {
+  font-style: normal;
+  font-size: 0.85rem;
+  border-left: 3px solid var(--accent-color);
+  background: var(--bs-tertiary-bg);
+  padding: 0.6em 1em;
+  margin: 0 0 1.5rem;
+}
+
+/* Tighter rhythm between the ten stories */
+article:not(.card-wrapper) .content:has(> blockquote a[href*="/pocket/hn/"]) h3 {
+  margin-top: 1.6rem;
+  margin-bottom: 0.6rem;
+}
+
+/* Metadata line (⭐ score · 💬 comments · 👤 author · Discuss link):
+   small, monospaced, muted. Inline links keep the accent color from §5. */
+article:not(.card-wrapper) .content:has(> blockquote a[href*="/pocket/hn/"]) h3 + p {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  color: var(--text-muted-color);
+  margin-bottom: 0.8rem;
+}
+
+/* ==========================================================================
+   7. Long-form essays — OPT-IN via <div class="essay"> wrapper.
+   Deliberately not global: a drop cap or pull-quote style applied to every
+   first paragraph / blockquote would wreck the digest metadata line and
+   banner. Add class="essay" around content of real essays.
+   ========================================================================== */
+
+/* Drop cap on first paragraph */
+.essay > p:first-of-type::first-letter {
+  font-family: 'Spectral', Georgia, serif;
+  font-weight: 700;
   font-size: 3.8em;
   float: left;
   line-height: 0.75;
@@ -250,54 +382,10 @@ h1.post-title {
   color: var(--text-color);
 }
 
-/* Headings – editorial serif, no uppercase */
-.post-content h2 {
-  font-family: 'Spectral', serif !important;
-  font-weight: 700;
-  font-size: 1.4rem !important;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
-  text-transform: none !important;
-  margin-top: 2.5em;
-  margin-bottom: 0.8em;
-  padding-bottom: 0;
-  border-bottom: none;
-}
-
-.post-content h3 {
-  font-family: 'Spectral', serif !important;
-  font-weight: 600;
-  font-size: 1.2rem !important;
-  line-height: 1.35;
-  text-transform: none !important;
-  margin-top: 2em;
-  margin-bottom: 0.7em;
-}
-
-.post-content h4 {
-  font-family: 'Spectral', serif !important;
-  font-weight: 600;
-  font-size: 1.08rem !important;
-  line-height: 1.4;
-  text-transform: none !important;
-  margin-top: 1.6em;
-  margin-bottom: 0.6em;
-}
-
-/* Remove anchor links from headings for clean look */
-.post-content h2 .anchor-link,
-.post-content h3 .anchor-link,
-.post-content h4 .anchor-link {
-  display: none;
-}
-
-/* ==========================================================================
-   7. Blockquotes – Quanta pull quote style
-   ========================================================================== */
-
-.post-content blockquote {
+/* Pull quote */
+.essay blockquote {
   font-family: 'Spectral', serif;
-  font-size: 1.15rem !important;
+  font-size: 1.15rem;
   font-style: italic;
   line-height: 1.6;
   padding: 0.8em 0 0.8em 1.5em;
@@ -305,94 +393,19 @@ h1.post-title {
   border-left: 3px solid var(--text-color);
   color: var(--text-color);
   opacity: 0.85;
-  background: none !important;
-  border-left-color: var(--text-color) !important;
 }
 
-.post-content blockquote::before {
-  content: none;
-}
-
-.post-content blockquote p {
+.essay blockquote p {
   margin-bottom: 0.5em;
-  font-size: inherit !important;
+  font-size: inherit;
 }
 
-.post-content blockquote p:last-child {
+.essay blockquote p:last-child {
   margin-bottom: 0;
 }
 
 /* ==========================================================================
-   8. Lists
-   ========================================================================== */
-
-.post-content ul,
-.post-content ol {
-  margin-bottom: 1.3em;
-  padding-left: 1.5em;
-}
-
-.post-content ul li,
-.post-content ol li {
-  margin-bottom: 0.35em;
-  font-size: 1rem !important;
-  line-height: 1.65 !important;
-}
-
-/* ==========================================================================
-   9. Images – full-width within content
-   ========================================================================== */
-
-.post-content img {
-  max-width: 100%;
-  height: auto;
-  border-radius: 0;
-}
-
-.post-content figure {
-  margin: 2em 0;
-}
-
-.post-content figure img {
-  margin-bottom: 0.5em;
-}
-
-.post-content figcaption {
-  font-family: 'Spectral', serif;
-  font-size: 0.82rem !important;
-  color: var(--text-muted-color);
-  text-align: right;
-  font-style: italic;
-}
-
-/* ==========================================================================
-   10. Links in post content – subtle underline
-   ========================================================================== */
-
-.post-content a {
-  color: var(--accent-color);
-  text-decoration: none;
-  border-bottom: 1px solid rgba(0, 188, 212, 0.25);
-  transition: border-color 0.2s ease;
-}
-
-.post-content a:hover {
-  color: var(--accent-color-light);
-  border-bottom-color: var(--accent-color-light);
-}
-
-/* ==========================================================================
-   11. Horizontal rule – elegant separator
-   ========================================================================== */
-
-.post-content hr {
-  border: none;
-  border-top: 1px solid rgba(128, 128, 128, 0.15);
-  margin: 2.5em 0;
-}
-
-/* ==========================================================================
-   12. Code blocks – clean
+   8. Code blocks – clean (theme uses div.highlighter-rouge > div.highlight)
    ========================================================================== */
 
 div.highlighter-rouge,
@@ -404,9 +417,15 @@ div.highlight {
   border: 1px solid rgba(0, 0, 0, 0.08);
 }
 
-html.dark div.highlighter-rouge,
-html.dark div.highlight {
+html[data-mode="dark"] div.highlighter-rouge,
+html[data-mode="dark"] div.highlight {
   border-color: rgba(255, 255, 255, 0.08);
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-mode]) div.highlighter-rouge,
+  html:not([data-mode]) div.highlight {
+    border-color: rgba(255, 255, 255, 0.08);
+  }
 }
 
 figure.highlight {
@@ -450,23 +469,7 @@ pre.highlight,
 }
 
 /* ==========================================================================
-   13. Tables
-   ========================================================================== */
-
-.post-content table {
-  border-radius: 4px;
-  overflow: hidden;
-  font-family: 'Spectral', serif;
-  font-size: 0.9rem;
-  margin: 1.5em 0;
-}
-
-.post-content table th {
-  font-weight: 600;
-}
-
-/* ==========================================================================
-   14. TOC – Quanta-style (minimal, only on non-post pages)
+   9. TOC – Quanta-style minimal (live hooks: #toc-wrapper, tocbot classes)
    ========================================================================== */
 
 #toc-wrapper {
@@ -474,7 +477,7 @@ pre.highlight,
 }
 
 #toc-wrapper .panel-heading {
-  font-family: 'Spectral', serif !important;
+  font-family: 'Montserrat', sans-serif !important;
   font-weight: 700;
   font-size: 0.85rem !important;
   text-transform: uppercase;
@@ -536,54 +539,38 @@ pre.highlight,
 }
 
 /* ==========================================================================
-   15. Home page post list
+   10. Right panel (live hook: #access-lastmod; no #access-recent-posts /
+   #access-tags ids exist in the theme)
    ========================================================================== */
 
-.post-list-item {
-  padding: 0 !important;
-}
-
-.post-list-item .post-preview p {
-  font-size: 0.92rem !important;
-  line-height: 1.55;
-  margin-bottom: 0;
-}
-
-/* ==========================================================================
-   16. Right panel (recently updated, trending tags)
-   ========================================================================== */
-
-#panel-wrapper .card,
-#access-tags .card,
-#access-recent-posts .card {
+#panel-wrapper .card {
   font-size: 0.82rem;
 }
 
-#access-tags .card-header,
-#access-recent-posts .card-header {
-  font-family: 'Montserrat', sans-serif;
-  font-weight: 700;
-  text-transform: uppercase;
-  font-size: 0.75rem;
-  letter-spacing: 0.03em;
-}
-
-#access-tags .tag {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.72rem;
+#access-lastmod li a {
+  font-size: 0.82rem;
 }
 
 /* ==========================================================================
-   17. Footer
+   11. Footer (real hook: footer[aria-label="Site Info"] — no .blog-footer
+   class exists in the theme)
    ========================================================================== */
 
-footer.blog-footer {
+footer[aria-label="Site Info"] {
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.7rem;
 }
 
+footer[aria-label="Site Info"] a {
+  color: var(--text-muted-color);
+}
+
+footer[aria-label="Site Info"] a:hover {
+  color: var(--accent-text);
+}
+
 /* ==========================================================================
-   18. Search
+   12. Search & avatar (live ids: #search-input, #search-trigger, #avatar)
    ========================================================================== */
 
 #search-input {
@@ -591,13 +578,9 @@ footer.blog-footer {
   font-size: 0.78rem;
 }
 
-.search-btn {
+#search-trigger {
   color: var(--accent-color);
 }
-
-/* ==========================================================================
-   19. Avatar
-   ========================================================================== */
 
 #avatar {
   border-color: var(--accent-color) !important;
@@ -607,71 +590,32 @@ footer.blog-footer {
   box-shadow: 0 0 12px rgba(0, 188, 212, 0.3);
 }
 
-/* ==========================================================================
-   20. KBD
-   ========================================================================== */
-
+/* Keyboard shortcut hint */
 kbd {
   font-size: 0.8em;
   border-radius: 4px;
 }
 
 /* ==========================================================================
-   21. Page fade-in
+   13. Mobile — breakpoint matches the theme's layout switch at 850px (the old
+   830px value left an 830–849px dead zone). The theme's off-canvas sidebar
+   must NOT be re-shown here.
    ========================================================================== */
 
-#main {
-  animation: page-fade-in 0.3s ease-in-out;
-}
-
-@keyframes page-fade-in {
-  from {
-    opacity: 0;
-    transform: translateY(3px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* ==========================================================================
-   22. Transitions for theme switching
-   ========================================================================== */
-
-#sidebar,
-#main,
-.post-content {
-  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
-}
-
-/* ==========================================================================
-   23. Mobile
-   ========================================================================== */
-
-@media (max-width: 830px) {
+@media (max-width: 849.98px) {
   .site-title::before {
     content: '> ';
   }
 
-  /* Show sidebar on mobile post pages */
-  .page[data-layout="post"] #sidebar {
-    display: block !important;
+  #sidebar .site-title {
+    font-size: 1.5rem;
   }
 
-  .page[data-layout="post"] #main-wrapper {
-    max-width: 100% !important;
-  }
-
-  #post-container .post-title {
-    font-size: 1.5rem !important;
-  }
-
-  .post-content {
+  article:not(.card-wrapper) .content {
     font-size: 1rem !important;
   }
 
-  .post-content > p:first-of-type::first-letter {
+  .essay > p:first-of-type::first-letter {
     font-size: 3em;
   }
 }

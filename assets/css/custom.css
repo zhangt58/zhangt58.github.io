@@ -46,14 +46,20 @@
   /* Accent for link/foreground text: cyan on white is ~2.3:1 (fails WCAG AA);
      this darker teal passes at ~4.6:1. Dark mode switches back to bright cyan. */
   --accent-text: #00838f;
+  /* HN digest banner callout background. Bootstrap's --bs-tertiary-bg is
+     light-only (#f8f9fa) — the theme's dark block never redefines it — so the
+     callout needs its own mode-aware variable (see §6). */
+  --hn-banner-bg: var(--bs-tertiary-bg);
 }
 
 html[data-mode="dark"] {
   --accent-text: #00bcd4;
+  --hn-banner-bg: rgba(255, 255, 255, 0.06);
 }
 @media (prefers-color-scheme: dark) {
   html:not([data-mode]) {
     --accent-text: #00bcd4;
+    --hn-banner-bg: rgba(255, 255, 255, 0.06);
   }
 }
 
@@ -338,12 +344,14 @@ article:not(.card-wrapper) .content a:not(.img-link):focus {
    monospace metadata line. Essays never match (no /pocket/hn/ banner link).
    ========================================================================== */
 
-/* "View styled HTML version" banner as a compact callout (not a pull quote) */
+/* "View styled HTML version" banner as a compact callout (not a pull quote).
+   Background via --hn-banner-bg: --bs-tertiary-bg is light-only, so the dark
+   forms in §1 swap it for a translucent elevated surface. */
 article:not(.card-wrapper) .content:has(> blockquote a[href*="/pocket/hn/"]) > blockquote {
   font-style: normal;
   font-size: 0.85rem;
   border-left: 3px solid var(--accent-color);
-  background: var(--bs-tertiary-bg);
+  background: var(--hn-banner-bg);
   padding: 0.6em 1em;
   margin: 0 0 1.5rem;
 }
